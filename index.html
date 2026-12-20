@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>KidneyIQ — Chronic Kidney Disease Prediction System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- FIXED VERTICAL NAVIGATION RAIL -->
+    <aside class="rail">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
+            <rect width="36" height="36" rx="10" fill="rgba(59,130,246,0.22)"/>
+            <path d="M13 10c-4.5 0-6 4-6 8s1.5 8 6 8c2.2 0 3.3-1.4 3.3-3.2 0-1.6-1.4-2.5-1.4-4.8s1.4-3.2 1.4-4.8C16.3 11.4 15.2 10 13 10Z" stroke="#60A5FA" stroke-width="2" fill="rgba(96,165,250,0.18)"/>
+            <path d="M23 10c4.5 0 6 4 6 8s-1.5 8-6 8c-2.2 0-3.3-1.4-3.3-3.2 0-1.6 1.4-2.5 1.4-4.8s-1.4-3.2-1.4-4.8C19.7 11.4 20.8 10 23 10Z" stroke="#34D399" stroke-width="2" fill="rgba(52,211,153,0.18)"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">KidneyIQ</div>
+          <div class="brand-sub">CKD Prediction AI</div>
+        </div>
+      </div>
+
+      <nav class="rail-nav" id="railNav">
+        <button class="rail-btn active" data-view="screening">
+          <span class="ri">◎</span> Screening Workbench
+        </button>
+        <button class="rail-btn" data-view="shap">
+          <span class="ri">▤</span> SHAP Explorer
+        </button>
+        <button class="rail-btn" data-view="models">
+          <span class="ri">◈</span> Model Lab
+        </button>
+        <button class="rail-btn" data-view="cohort">
+          <span class="ri">☰</span> Cohort (20,000)
+        </button>
+      </nav>
+
+      <div class="rail-footer">
+        <div class="rail-meta-card">
+          <div class="rm-label">MODEL</div>
+          <div class="rm-val">6-Base Stacking Ensemble</div>
+          <div class="rm-label" style="margin-top:8px">DATASET</div>
+          <div class="rm-val">20,000 Records (UCI Cal.)</div>
+          <div class="rm-status"><span class="dot-ok"></span> API Ready</div>
+        </div>
+        <div class="rail-disclaimer">Educational ML Decision Support · Not for Clinical Diagnosis</div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="workspace">
+      <header class="topbar">
+        <div>
+          <h1 class="view-title" id="viewTitle">CKD Screening Workbench</h1>
+          <p class="view-sub" id="viewSub">Evaluate serum creatinine, haemoglobin, blood pressure, glucose, and 20 clinical markers via Stacking Ensemble + KernelSHAP</p>
+        </div>
+        <div class="topbar-right">
+          <span class="pill-chip" id="topDatasetPill">Loading UCI CKD…</span>
+          <span class="pill-chip accent" id="topAurocPill">AUROC —</span>
+        </div>
+      </header>
+
+      <!-- VIEW 1: SCREENING WORKBENCH -->
+      <section class="view active" id="view-screening">
+        <div class="workbench-grid">
+          <div class="wb-left">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Patient Clinical &amp; Laboratory Profile</h2>
+                  <p class="panel-sub">Load a sample profile or tune individual laboratory values below.</p>
+                </div>
+                <div class="preset-bar">
+                  <button class="btn-chip" onclick="applyPreset('healthy')">Healthy</button>
+                  <button class="btn-chip" onclick="applyPreset('borderline')">Borderline</button>
+                  <button class="btn-chip" onclick="applyPreset('ckd_severe')">Severe CKD</button>
+                </div>
+              </div>
+
+              <div class="sex-row">
+                <span class="sex-label">Sex (for CKD-EPI 2021 eGFR equation):</span>
+                <label class="seg-opt"><input type="radio" name="egfrSex" value="male" checked> Male</label>
+                <label class="seg-opt"><input type="radio" name="egfrSex" value="female"> Female</label>
+              </div>
+
+              <div id="numericFormMount"></div>
+              <div id="categoricalFormMount"></div>
+
+              <div class="form-actions">
+                <button class="btn-primary" id="runScreenBtn" onclick="runScreening()">Analyze CKD Risk &amp; SHAP</button>
+                <button class="btn-ghost" onclick="applyPreset('healthy')">Reset Defaults</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="wb-right">
+            <div class="sticky-report">
+              <div class="panel report-card" id="reportCard">
+                <div class="report-hero" id="reportHero">
+                  <div class="ring-wrap">
+                    <svg viewBox="0 0 120 120" width="112" height="112">
+                      <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="11"/>
+                      <circle id="riskRing" cx="60" cy="60" r="50" fill="none" stroke="#FFFFFF" stroke-width="11"
+                              stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"
+                              transform="rotate(-90 60 60)"/>
+                    </svg>
+                    <div class="ring-center">
+                      <div class="ring-pct" id="reportPct">—</div>
+                      <div class="ring-lbl">CKD PROB</div>
+                    </div>
+                  </div>
+                  <div class="report-summary">
+                    <div class="diag-tag" id="reportTier">READY</div>
+                    <div class="diag-title" id="reportDiag">Awaiting Analysis</div>
+                    <div class="egfr-badge" id="reportEgfr">eGFR — · KDIGO —</div>
+                  </div>
+                </div>
+
+                <div class="report-body">
+                  <div class="sub-head">Clinical Lab Alerts</div>
+                  <div id="reportFlags" class="flag-list">
+                    <span class="muted-note">Run screening to detect abnormal laboratory markers.</span>
+                  </div>
+
+                  <div class="sub-head" style="margin-top:16px">Stacking Ensemble Breakdown (6 Base Learners)</div>
+                  <div id="reportEnsemble" class="ens-grid"></div>
+
+                  <div class="sub-head" style="margin-top:16px">Local SHAP Risk Drivers</div>
+                  <p class="tiny-hint">Orange bars push probability toward CKD; Emerald bars protect toward Not CKD.</p>
+                  <div id="reportShap" class="shap-list"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: SHAP EXPLORER -->
+      <section class="view" id="view-shap">
+        <div class="kpi-strip" id="shapKpis"></div>
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><div><h2>Global Mean |SHAP| Feature Importance</h2><p class="panel-sub">Average impact across hold-out test set (Deep Stacking Ensemble)</p></div></div>
+            <canvas id="chGlobalShap" height="310"></canvas>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <div><h2>SHAP Dependence Plot</h2><p class="panel-sub">How lab values shift predicted CKD probability</p></div>
+              <select id="depFeatureSelect" class="select-input" onchange="renderDependenceChart()">
+                <option value="sc">Serum Creatinine (sc)</option>
+                <option value="hemo">Haemoglobin (hemo)</option>
+                <option value="al">Urine Albumin (al)</option>
+                <option value="bgr">Blood Glucose (bgr)</option>
+                <option value="bp">Blood Pressure (bp)</option>
+                <option value="bu">Blood Urea (bu)</option>
+                <option value="pcv">Packed Cell Volume (pcv)</option>
+                <option value="sod">Serum Sodium (sod)</option>
+              </select>
+            </div>
+            <canvas id="chShapDep" height="310"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: MODEL LAB -->
+      <section class="view" id="view-models">
+        <div class="kpi-strip" id="modelKpis"></div>
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><div><h2>8-Model Benchmark (5-Fold Leak-Free CV)</h2><p class="panel-sub">AUROC &amp; F1 score with imputer/scaler fit inside each fold</p></div></div>
+            <canvas id="chModelBench" height="230"></canvas>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><h2>ROC Curve (Hold-Out Split)</h2><p class="panel-sub">Deep Stacking Ensemble discrimination</p></div></div>
+            <canvas id="chRoc" height="230"></canvas>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:18px">
+          <div class="panel">
+            <div class="panel-head"><div><h2>Calibration Curve</h2><p class="panel-sub">Predicted probability vs observed CKD fraction</p></div></div>
+            <canvas id="chCal" height="220"></canvas>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><h2>5-Fold CV Stability &amp; Confusion Matrix</h2><p class="panel-sub">Per-fold AUROC and 20% hold-out confusion matrix</p></div></div>
+            <canvas id="chFolds" height="145"></canvas>
+            <div id="cmMount" class="cm-grid"></div>
+          </div>
+        </div>
+        <div class="panel" style="margin-top:18px">
+          <div class="panel-head"><div><h2>Full Benchmark Metrics Table</h2><p class="panel-sub">Mean across 5 stratified folds + paired t-test vs Deep Stacking Ensemble</p></div></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Model</th><th>AUROC [95% CI]</th><th>Accuracy</th><th>F1</th><th>Precision</th><th>Recall</th><th>Brier Loss</th><th>p-value</th></tr></thead>
+              <tbody id="benchBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: COHORT BROWSER -->
+      <section class="view" id="view-cohort">
+        <div class="panel">
+          <div class="toolbar">
+            <input type="text" id="cohortSearch" class="search-input" placeholder="Search ID, label, htn, dm…" oninput="loadCohort(0)">
+            <select id="cohortLabel" class="select-input" onchange="loadCohort(0)">
+              <option value="">All Classes</option>
+              <option value="ckd">CKD Positive</option>
+              <option value="notckd">Not CKD</option>
+            </select>
+            <select id="cohortRisk" class="select-input" onchange="loadCohort(0)">
+              <option value="">All Risk Tiers</option>
+              <option value="high">High Risk (≥70%)</option>
+              <option value="moderate">Moderate (35–69%)</option>
+              <option value="low">Low Risk (&lt;35%)</option>
+            </select>
+            <span class="total-badge" id="cohortTotal">—</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>#</th><th>Age</th><th>BP</th><th>SC</th><th>Hemo</th><th>BGR</th><th>BU</th><th>Al</th><th>HTN</th><th>DM</th><th>True Label</th><th>Model Prob</th><th>Action</th></tr></thead>
+              <tbody id="cohortBody"></tbody>
+            </table>
+          </div>
+          <div class="pagination">
+            <span id="pgLabel">—</span>
+            <div class="pg-btns">
+              <button class="btn-chip" id="pgPrev" onclick="cohortStep(-1)">← Prev</button>
+              <button class="btn-chip" id="pgNext" onclick="cohortStep(1)">Next →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toastBox" class="toast-box"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
